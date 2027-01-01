@@ -7,75 +7,38 @@ beforeAll(async () => {
   return linter;
 });
 
-test("tas-api-server-url-invalid should return nothing since the all the provided urls are valid", () => {
-
-    const oasDoc = {
-      openapi: "3.0.0",
-      "servers": [
-        {
-         "url": "https://eu-az.api.trimble.com/product/profile/v1-dev"
-       },
-       {
-         "url": "https://eu-aws.api.trimble.com/product/profiles/v1"
-       },
-       {
-         "url": "https://us-aws.api.trimble.com/product/profiles/v3-qa"
-       },
-       {
-         "url": "https://us-az.api.trimble.com/product/profiles/v22"
-       },
-       {
-         "url": "https://eu-az.api.trimble.com/product/profiles/v399999"
-       },
-       {
-         "url": "https://eu-az.api.trimble.com/product/profile/v10-dev"
-       },
-       {
-         "url": "https://eu-aws.api.trimble.com/product/profiles/v1-stage/users-dev"
-       },
-       {
-         "url": "https://us-aws.api.trimble.com/product/profiles/v3/user-info"
-       },
-       {
-         "url": "https://us-az.api.trimble.com/product/profiles/v12345678901234"
-       },
-       {
-         "url": "https://eu-az.api.trimble.com/product/profiles/v399999/image/picture/error"
-       },
-       {
-         "url": "https://eu-az.api.trimble.com/product/profiles/v1"
-       },
-       {
-         "url": "https://eu-az.api.trimble.com/product/profiles/v10000-dev/user_info"
-       }
-     ]
-    };
-
-    return linter.run(oasDoc).then((results) => {
-        expect(results).toHaveLength(0);
-      });
-});
-
-test("tas-api-server-url-invalid should return errors since the provided url are invalid", () => {
-  
+test("tas-api-server-url-invalid accepts standard server URLs", () => {
   const oasDoc = {
     openapi: "3.0.0",
-    "servers": [
-      {
-       "url": "https://eu-az.api.trimble/product/profile/v1-dev"
-     },
-     {
-       "url": "https://eu-apigee.api.trimble.com/product/profiles/v1"
-     },
-     {
-       "url": "http://eu-az.api.trimble.com/product/profiles/v1.0"
-     }
-   ]
+    servers: [
+      { url: "https://cloud.api.trimble.com/product/profiles/v1" },
+      { url: "https://cloud.stage.api.trimblecloud.com/product/profiles/v2" },
+      { url: "https://uk.api.trimble.com/product/profiles/v3/" },
+      { url: "https://eu-az.api.trimble.com/product/profile/v22" },
+      { url: "https://api.trimble.com/domain/service/v1" },
+    ],
   };
 
   return linter.run(oasDoc).then((results) => {
-      expect(results).toHaveLength(1);
-      expect(results[0].message).toBe("All API URLs should follow Cloud URl Structure summary");
-    });
+    expect(results).toHaveLength(0);
+  });
+});
 
+test.each([
+  ["http scheme", "http://cloud.api.trimble.com/product/profiles/v1"],
+  ["environment suffix on version", "https://cloud.stage.api.trimblecloud.com/product/profiles/v1-qa"],
+  ["minor version", "https://cloud.api.trimble.com/product/profiles/v1.0"],
+  ["path after version", "https://cloud.api.trimble.com/product/profiles/v1/users"],
+  ["missing service segment", "https://cloud.api.trimble.com/profiles/v1"],
+  ["non-Trimble domain", "https://cloud.api.example.com/product/profiles/v1"],
+])("tas-api-server-url-invalid rejects %s", (name, url) => {
+  const oasDoc = {
+    openapi: "3.0.0",
+    servers: [{ url }],
+  };
+
+  return linter.run(oasDoc).then((results) => {
+    expect(results).toHaveLength(1);
+    expect(results[0].message).toBe("All API URLs should follow Cloud URl Structure summary");
+  });
 });
